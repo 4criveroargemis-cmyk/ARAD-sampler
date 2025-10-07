@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <title>Web Sampler</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <h1>S.M.P.L.R by Argemis Rivero</h1>
+  <div id="dropzone">Arrastra tus sonidos aquí (MP3, WAV, FLAC, etc)</div>
+  <div id="pads"></div>
+  <footer>Presiona las teclas indicadas o haz clic en los pads para reproducir</footer>
+
+  <script>
+    const dropzone = document.getElementById("dropzone");
+    const padsContainer = document.getElementById("pads");
+    const validKeys = "ASDFGHJKL".split("");
+    const sounds = {};
+
+    dropzone.addEventListener("dragover", e => {
+      e.preventDefault();
+      dropzone.classList.add("dragover");
+    });
+
+    dropzone.addEventListener("dragleave", e => {
+      e.preventDefault();
+      dropzone.classList.remove("dragover");
+    });
+
+    dropzone.addEventListener("drop", e => {
+      e.preventDefault();
+      dropzone.classList.remove("dragover");
+      const files = Array.from(e.dataTransfer.files).filter(f => f.type.startsWith("audio/"));
+      if (!files.length) {
+        alert("Arrastra solo archivos de audio.");
+        return;
+      }
+      files.forEach((file, i) => {
+        const key = validKeys.shift();
+        if (!key) {
+          alert("Solo se pueden mapear 26 sonidos.");
+          return;
+        }
+        const url = URL.createObjectURL(file);
+        createPad(key, url, file.name);
+      });
+    });
+
+    function createPad(key, url, name) {
+      const pad = document.createElement("div");
+      pad.className = "pad";
+      pad.textContent = key;
+      pad.title = name;
+      padsContainer.appendChild(pad);
+
+      const audio = new Audio(url);
+      sounds[key] = { pad, audio };
+
+      pad.addEventListener("click", () => playSound(key));
+
+      document.addEventListener("keydown", e => {
+        if (e.key.toUpperCase() === key) {
+          playSound(key);
+        }
+      });
+    }
+
+    function playSound(key) {
+      const sound = sounds[key];
+      if (sound) {
+        sound.audio.currentTime = 0;
+        sound.audio.play();
+        sound.pad.classList.add("active");
+        setTimeout(() => sound.pad.classList.remove("active"), 150);
+      }
+    }
+  </script>
+</body>
+</html>
